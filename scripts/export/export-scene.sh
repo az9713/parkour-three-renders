@@ -10,5 +10,5 @@ ls $O/plates | wc -l; cd ~/parkour/export
 seq 0 553 | xargs -P 8 -I{} ./bin/actor $O/actor {} 1 > $O/actor.log
 ls $O/actor | wc -l; du -sh $O
 # the texture atlases as PNG, and the C++ masks of what stands in front of the performer (calibrate.py reads them)
-cd $O/sets; for s in descent crossing return; do $FF -v error -y -i $s.ppm $s.png; done
+cd $O/sets; for s in descent crossing return; do $FF -v error -y -i $s.ppm $s.png </dev/null; done
 for s in "descent 107 150" "crossing 257 78" "return 335 130"; do set -- $s; (cd ~/parkour/src/units/$1 && ./render 400 225 $2 $3 cover) > $O/cover-$1.raw; done
