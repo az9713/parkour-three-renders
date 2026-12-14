@@ -867,7 +867,8 @@ Run the commands in Git Bash, in the project folder. One film pair needs 554 col
 (19-75, 139-241, 267-331, 391-450). In the other frames, the two films are the same.
 
 **Step 1. Make the scene data, if `work/scene/` does not exist.** It needs about 19 GB of disk space, Gostev's source in
-`cpp-3d-styles/`, and the C++ build in `~/parkour/src` (WSL). Change the paths in the scripts if your project folder is different.
+`cpp-3d-styles/`, and the C++ build in `~/parkour/src` (WSL), which
+`scripts/1-install-clang-and-build.sh` makes. Change the paths in the scripts if your project folder is different.
 `prepare-tree.sh` deletes and replaces `~/parkour/export` in WSL.
 
 ```bash
