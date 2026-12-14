@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
+<title>Parkour in WebGPU</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--soft:#cbd5e1;--muted:#94a3b8;--hot:#fb923c;--cool:#2dd4bf;--line:#334155}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:16px;gap:12px}
+main{width:min(100%,calc((100vh - 190px)*16/9),1600px);min-width:min(100%,320px);display:grid;gap:12px}
+h1{font-size:18px;margin:0;font-weight:600}
+#view{position:relative;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:#0f172acc;color:var(--soft)}
+#msg[hidden]{display:none}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+button{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px 14px;font:inherit;cursor:pointer;min-height:40px}
+button:hover{border-color:var(--muted)}
+button[aria-pressed=true]{border-color:var(--cool);color:var(--cool)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+#track{position:relative;padding-top:26px}
+#track input{width:100%;margin:0;accent-color:var(--hot);height:24px}
+#shots button{position:absolute;top:0;min-height:24px;padding:0 0 0 6px;border:0;border-left:2px solid var(--line);border-radius:0;background:none;color:var(--muted);font-size:13px;text-align:left;overflow:hidden;white-space:nowrap}
+#shots button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
+#stat{color:var(--muted);font-variant-numeric:tabular-nums;margin-left:auto}
+footer{color:var(--muted);font-size:13px}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.webgpu.js","three/webgpu":"./vendor/three.webgpu.js","three/tsl":"./vendor/three.tsl.js"}}</script>
+</head>
+<body>
+<main>
+  <h1>Parkour, drawn live with Three.js and WebGPU</h1>
+  <div id="view"><canvas id="c" width="1920" height="1080" aria-label="Live 3D view of the film"></canvas><div id="msg" role="status">Loading the scene…</div></div>
+  <div id="track"><div id="shots"></div><input id="seek" type="range" min="0" max="553" value="0" aria-label="Film frame"></div>
+  <div class="row">
+    <button id="play">Play</button>
+    <button id="colour" aria-pressed="true">Colour</button><button id="breakdown" aria-pressed="false">Breakdown</button>
+    <button id="wire" aria-pressed="false">Wireframe performer</button>
+    <button id="orbit" aria-pressed="false">Free camera</button>
+    <span id="stat"></span>
+  </div>
+  <footer>Space plays. The left and right arrow keys move one frame. In the free camera, drag to turn, scroll to zoom, and right-drag to move. The atrium and the stage use a flat picture of the set, so the free camera works in the three middle shots only. Scene and performer come from the C++ project by <a href="https://github.com/petergpt/cpp-3d-styles" style="color:inherit">Peter Gostev</a>. A full play loads a large quantity of data (about 0.7 GB on the public site). This study has no connection with Apple. <span id="gpu"></span></footer>
+</main>
+<script type="module">
+import { createEngine, createLoader, SHOTS, shotOf, THREE } from './engine.js';
+import { OrbitControls } from './vendor/OrbitControls.js';
+const $ = id => document.getElementById(id), FPS = 30000 / 1001, LAST = 553;
+const fail = e => { $('msg').hidden = false; $('msg').textContent = e.message || String(e); };
+let engine, loader, frame = Math.min(LAST, Math.max(0, parseInt(location.hash.slice(1)) || 0)), style = 'colour', playing = false, clock = 0, start = 0, shown = -1, dirty = true, fps = 0, lastDraw = 0, controls = null, view = null;
+const press = (id, on) => $(id).setAttribute('aria-pressed', on);
+
+SHOTS.forEach(([name, a, b], i) => { const k = document.createElement('button'); k.textContent = name; k.style.left = a / 5.54 + '%'; k.style.width = (b - a) / 5.54 + '%'; k.onclick = () => seek(a); $('shots').append(k); });
+const canOrbit = f => { const s = shotOf(f); return s > 0 && s < 4; };
+function free(on) {
+  if (on && !canOrbit(frame)) return;
+  if (controls) { controls.dispose(); controls = view = null; }
+  if (on) {
+    const r = engine.rig(frame), v = i => new THREE.Vector3(r[i], r[i + 1], r[i + 2]);
+    view = new THREE.PerspectiveCamera(50, 16 / 9, .02, 300); const d = r[15] || 3; view.position.copy(v(0)).addScaledVector(v(9), Math.max(0, d - 2.6)); controls = new OrbitControls(view, $('c'));
+    controls.target.copy(v(0)).addScaledVector(v(9), d); controls.rotateSpeed = .5; controls.update(); controls.addEventListener('change', () => { dirty = true; });
+  }
+  press('orbit', on); dirty = true;
+}
+function seek(f) { f = Math.min(LAST, Math.max(0, f)); if (view && shotOf(f) !== shotOf(frame)) free(false); frame = f; start = performance.now() - f / FPS * 1000; dirty = true; }
+function play(on) { playing = on; $('play').textContent = on ? 'Pause' : 'Play'; if (on) seek(frame >= LAST ? 0 : frame); }
+const setStyle = s => { style = s; press('colour', s === 'colour'); press('breakdown', s === 'breakdown'); dirty = true; };
+$('play').onclick = () => play(!playing); $('seek').oninput = e => { play(false); seek(+e.target.value); };
+$('colour').onclick = () => setStyle('colour'); $('breakdown').onclick = () => setStyle('breakdown');
+$('wire').onclick = () => { const on = engine.U.wire.value ? 0 : 1; engine.U.wire.value = on; press('wire', !!on); dirty = true; };
+$('orbit').onclick = () => free(!view);
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'BUTTON' && e.key === ' ') return;
+  if (e.key === ' ') { e.preventDefault(); play(!playing); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); play(false); seek(frame + (e.key === 'ArrowLeft' ? -1 : 1)); }
+});
+
+let failed = false;
+function tick(now) {
+  if (failed) return; requestAnimationFrame(tick);
+  if (playing) { const f = Math.floor((now - start) / 1000 * FPS); if (f > LAST) { play(false); seek(LAST); } else if (f !== frame) { if (view && shotOf(f) !== shotOf(frame)) free(false); if (f > frame) { frame = f; dirty = true; } } }
+  const ahead = playing ? 10 : 2; loader.load(frame).catch(e => { failed = true; fail(e); }); for (let k = 1; k <= ahead && frame + k <= LAST; k++) loader.load(frame + k).catch(() => { });
+  const data = loader.ready(frame);
+  if (!data) { if (playing) start += 1000 / FPS; return; }      // the clock waits for the data: no frame number is ever faked
+  if (!dirty) return;
+  try { engine.setFrame(frame, data, style); engine.live(view); } catch (e) { failed = true; return fail(e); }
+  $('msg').hidden = true; dirty = false;
+  if (shown !== frame) { const d = now - lastDraw; if (d < 3000) fps = fps ? fps * .9 + 100 / d : 1000 / d; lastDraw = now; shown = frame; }
+  $('seek').value = frame; $('orbit').disabled = !canOrbit(frame); const s = shotOf(frame); [...$('shots').children].forEach((k, i) => k.setAttribute('aria-pressed', i === s));
+  $('stat').textContent = `Frame ${frame} of ${LAST}${playing && fps ? ` · ${fps.toFixed(0)} fps` : ''}`; document.body.dataset.frame = frame; document.body.dataset.fps = fps.toFixed(1);
+}
+try {
+  engine = await createEngine($('c')); engine.renderer.setSize(1920, 1080, false); loader = createLoader(engine); $('gpu').textContent = `Graphics processor: ${engine.info.vendor} ${engine.info.architecture}.`; window.site = { engine, seek, play, free, setStyle };
+  engine.renderer.backend.device.lost.then(i => { failed = true; fail(new Error('The graphics device stopped: ' + i.message + ' Load the page again.')); });
+  seek(frame); requestAnimationFrame(tick);
+} catch (e) { fail(e); }
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Parkour film capture</title>
+<style>body{background:#0f172a;color:#e2e8f0;font:14px system-ui}</style>
+<!-- film.html?jobs=colour:0-553;breakdown:19-75,139-241&n=48&to=colour  draws each frame from n sub-frames and sends it to serve.py -->
+<script type="importmap">{"imports":{"three":"./vendor/three.webgpu.js","three/webgpu":"./vendor/three.webgpu.js","three/tsl":"./vendor/three.tsl.js"}}</script>
+<canvas id="c" width="1920" height="1080" style="width:960px"></canvas><pre id="log"></pre>
+<script type="module">
+import { createEngine, createLoader } from './engine.js';
+const say = t => { log.textContent = t; return fetch('/report', { method: 'POST', body: t }); };
+addEventListener('error', e => say('ERROR ' + e.message)); addEventListener('unhandledrejection', e => say('ERROR ' + (e.reason?.stack || e.reason)));
+const ce = console.error, cw = console.warn; console.error = (...a) => { say('console.error ' + a.join(' ').slice(0, 3000)); ce(...a); }; console.warn = (...a) => { say('console.warn ' + a.join(' ').slice(0, 600)); cw(...a); };
+const q = new URLSearchParams(location.search), n = +(q.get('n') || 48), to = q.get('to');
+const e = await createEngine(c); e.renderer.setSize(1920, 1080, false); const loader = createLoader(e, !q.has('web'), 4), i = e.info;
+await say(`START vendor=${i.vendor} architecture=${i.architecture} device=${i.device} description=${i.description} n=${n}`);
+for (const job of q.get('jobs').split(';')) {
+  const [style, list] = job.split(':');
+  for (const r of list.split(',')) { const [a, b = a] = r.split('-').map(Number);
+    for (let f = a; f <= b; f++) {
+      const t = performance.now(); loader.load(f); if (f < b) loader.load(f + 1); const d = await loader.load(f), t1 = performance.now();
+      e.setFrame(f, d, style); for (let k = 0; k < n; k++) { e.accumulate(k, n); if (k % 8 === 7) await e.renderer.backend.device.queue.onSubmittedWorkDone(); }
+      const px = await e.read(), t2 = performance.now();
+      const res = await fetch(`/frame/${to || style}/${String(f).padStart(3, '0')}`, { method: 'POST', body: px }); if (!res.ok) throw new Error('save ' + f);
+      await say(`FRAME ${style} ${f} load ${(t1 - t | 0)} draw ${(t2 - t1 | 0)} save ${(performance.now() - t2 | 0)} ms`);
+    } }
+}
+await say('DONE');
+</script>

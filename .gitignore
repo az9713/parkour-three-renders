@@ -1,0 +1,15 @@
+# an allow-list: nothing is committed unless it is named here
+/*
+!/.gitignore
+!/README.md
+!/README.html
+!/DEVELOPMENT-JOURNEY.md
+!/HANDOFF.md
+!/LICENSE-cpp-3d-styles.txt
+!/scripts/
+!/web/
+!/work/
+__pycache__/
+/web/data/
+/work/*
+!/work/*.png
