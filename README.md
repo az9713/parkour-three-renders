@@ -5,7 +5,9 @@ One 18.5-second film, drawn in three ways: C++ on the CPU, WebGPU in the browser
 ## Side-by-side video
 
 <!-- player -->
-[Play the side-by-side video](https://az9713.github.io/parkour-three-renders/work/side-by-side.mp4)
+
+https://github.com/user-attachments/assets/3ad0b2f6-fec7-44fc-b6bb-d60cb14cdb36
+
 <!-- /player -->
 
 **Full quality:** [side-by-side.mp4](https://az9713.github.io/parkour-three-renders/work/side-by-side.mp4) (2880 × 1200, 554 frames, 22 MB, no sound).
