@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>Parkour film in three pipelines</title><!-- made by scripts/build-site.py --><style>body{margin:0;background:#0f172a;color:#cbd5e1;font:16px/1.6 system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:24px 16px 64px}h1,h2,h3,strong{color:#e2e8f0}h2{margin-top:2em;border-bottom:1px solid #334155;padding-bottom:.3em}a{color:#2dd4bf}:focus-visible{outline:2px solid #fb923c}video{width:100%;display:block;border-radius:8px}pre{background:#1e293b;padding:16px;border-radius:8px;overflow-x:auto}code{background:#1e293b;padding:.1em .3em;border-radius:4px;overflow-wrap:anywhere}pre code{padding:0}table{border-collapse:collapse;display:block;overflow-x:auto}th,td{border:1px solid #334155;padding:8px 14px;text-align:left}th{background:#1e293b;color:#e2e8f0}</style></head><body><main>
+<h1 id="parkour-film-in-three-pipelines">Parkour film in three pipelines</h1>
+<p>One 18.5-second film, drawn in three ways: C++ on the CPU, WebGPU in the browser, and Blender Cycles.</p>
+<h2 id="side-by-side-video">Side-by-side video</h2>
+<video src="work/side-by-side.mp4" controls loop muted playsinline preload="metadata" aria-label="Six films at the same time"></video>
+
+<p><strong>Full quality:</strong> <a href="work/side-by-side.mp4">side-by-side.mp4</a> (2880 × 1200, 554 frames, 22 MB, no sound).</p>
+<p><strong>Live web pages:</strong> <a href="https://az9713.github.io/parkour-three-renders/README.html">this page with the full-quality video</a> and the <a href="https://az9713.github.io/parkour-three-renders/web/index.html">interactive WebGPU website</a>.</p>
+<p>All six films show the same frame at the same time. The top row is the colour film. The bottom row is the breakdown film, which shows the performer and the sets as clay, wire, and line drawings.</p>
+<table>
+<thead>
+<tr>
+<th>Pipeline</th>
+<th>Colour</th>
+<th>Breakdown</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C++ on the CPU</td>
+<td><a href="work/parkour-cpp-colour.mp4">film</a></td>
+<td><a href="work/parkour-cpp-breakdown.mp4">film</a></td>
+</tr>
+<tr>
+<td>WebGPU, Three.js</td>
+<td><a href="work/parkour-webgpu-colour.mp4">film</a></td>
+<td><a href="work/parkour-webgpu-breakdown.mp4">film</a></td>
+</tr>
+<tr>
+<td>Blender Cycles</td>
+<td><a href="work/parkour-blender-colour.mp4">film</a></td>
+<td><a href="work/parkour-blender-breakdown.mp4">film</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="who-made-what">Who made what</h2>
+<ul>
+<li><strong>Peter Gostev</strong> wrote the C++ renderer: <a href="https://github.com/petergpt/cpp-3d-styles">petergpt/cpp-3d-styles</a>. We compiled it and ran it.</li>
+<li><strong>Claude, directed by az9713,</strong> made the scene export, the WebGPU renderer, the website, and the Blender renderer.</li>
+<li><strong>The WebGPU and Blender films are not fully independent.</strong> In 196 of 554 frames (atrium and stage), the background is a C++ picture. The other 358 frames are new renders that use shapes, motion, and painted colours from the C++ project.</li>
+</ul>
+<h2 id="the-role-of-google-colab">The role of Google Colab</h2>
+<p>Google Colab lends you a computer with a graphics processor (GPU) through a web page. <strong>We used it only to finish the Blender films.</strong> It made no part of the C++ films, the WebGPU films, or the website.</p>
+<table>
+<thead>
+<tr>
+<th>Blender frames</th>
+<th>Computer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Colour 0–439 (440 frames)</td>
+<td>Our PC, RTX 3050</td>
+</tr>
+<tr>
+<td>Colour 440–553 (114 frames)</td>
+<td>Colab, Tesla T4</td>
+</tr>
+<tr>
+<td>Breakdown, 285 new frames</td>
+<td>Colab, Tesla T4</td>
+</tr>
+</tbody>
+</table>
+<p>The other 269 breakdown frames are copies of Blender colour frames.</p>
+<h3 id="why-we-used-colab">Why we used Colab</h3>
+<ol>
+<li>At 18:14 on 2026-12-13, the PC was very low on memory. Claude Code stopped the Blender render after 440 colour frames.</li>
+<li>399 frames remained. The estimate for the PC was about 2 hours or more, with the risk of a second stop.</li>
+<li>The user asked Claude to finish on Colab.</li>
+</ol>
+<p>Colab was not the only way. The render can continue after a stop, so the PC could also finish it later. Colab removed the load from the PC.</p>
+<h3 id="how-claude-talked-to-colab">How Claude talked to Colab</h3>
+<p>Claude runs on the PC and has no direct line to the Colab computer. It used a notebook page in the user's Chrome browser, where the user was already signed in.</p>
+<pre><code class="language-text">Claude Code on the PC
+   |  clicks, types, uploads, takes screenshots
+   v
+Chrome, with the Claude extension
+   |  Colab notebook page
+   v
+Colab computer (Tesla T4): builds the scene, runs Blender
+   |  browser download
+   v
+Downloads folder on the PC --&gt; work/blender/ --&gt; finished films
+</code></pre>
+<ul>
+<li><strong>Commands:</strong> Claude typed Linux commands into a notebook cell and ran the cell.</li>
+<li><strong>Answers:</strong> Claude read the text below the cell from screenshots.</li>
+<li><strong>Files to Colab:</strong> Claude uploaded one file through the Files panel of the page.</li>
+<li><strong>Files from Colab:</strong> a command in the cell started a normal browser download.</li>
+</ul>
+<p>Claude also tried a second connection, the <code>colab-mcp</code> tool. It can add and run notebook cells without clicks. But it was connected to a different Colab session without a GPU, so it did not do the render.</p>
+<h3 id="how-colab-completed-the-task">How Colab completed the task</h3>
+<ol>
+<li><strong>Check the account.</strong> The plan had sufficient compute units. Claude selected an L4 GPU, but Colab supplied a T4.</li>
+<li><strong>Send a small kit, not the data.</strong> The scene data was about 13 GB, and the upload speed was about 0.6 MB/s. That is about 6 hours. Claude sent a 54 KB kit with scripts and two small data files.</li>
+<li><strong>Build the scene on Colab.</strong> The script downloaded Gostev's public source and compiled the exporters. It then made the scene data again.</li>
+<li><strong>Compare the data.</strong> 10 of 10 checked files were identical to the files on the PC.</li>
+<li><strong>Compare a picture.</strong> Both computers drew frame 439. The average difference was 0.11 on a scale of 0 to 255.</li>
+<li><strong>Render.</strong> Two Blender processes shared the GPU: one for colour, one for breakdown. When colour was complete, Claude started a second process for the last breakdown frames.</li>
+<li><strong>Download and join.</strong> Claude downloaded the frames, counted them, and made the two films on the PC.</li>
+<li><strong>Close Colab.</strong> Claude ended both Colab sessions. The work used 3.66 compute units.</li>
+</ol>
+<p>The user asked for Colab at 20:09. All frames were on the PC at about 21:56.</p>
+<h3 id="what-went-wrong-on-colab">What went wrong on Colab</h3>
+<ul>
+<li><strong>Wrong Blender version:</strong> Claude installed 5.2.1, but the PC used 5.3.0. A version check on the PC had failed with <code>blender: command not found</code>, and Claude did not follow it up. The comparisons showed only small differences, so the frames were not rendered again.</li>
+<li><strong>Lost connection:</strong> the Chrome connection stopped for a short time. The page then opened the session without a GPU, and one command ran there. No frame was affected.</li>
+<li><strong>Temporary computer:</strong> Colab deletes its files when a session ends. The frames were safe only after the download.</li>
+</ul>
+<p>The scripts are <code>scripts/colab-setup.sh</code> and <code>scripts/colab-render.sh</code>. They were changed to Blender 5.3.0 after the render and have not been run since.</p>
+<h2 id="more-information">More information</h2>
+<ul>
+<li><a href="https://github.com/az9713/parkour-three-renders/blob/main/DEVELOPMENT-JOURNEY.md">DEVELOPMENT-JOURNEY.md</a>: the full story of each pipeline, with problems and measurements.</li>
+<li><strong>Interactive website:</strong> open <a href="https://az9713.github.io/parkour-three-renders/web/index.html">the live website</a> in a browser with WebGPU, for example Chrome. A full play downloads about 0.7 GB, so it can be slow. It needs a graphics processor.</li>
+<li><strong>Website on your own PC:</strong> the data in <code>web/data/</code> is not in this branch. Make it with the export scripts and <code>scripts/pack.py</code>. Then run <code>python scripts/serve.py</code> and open <code>http://localhost:8123/</code>.</li>
+<li><strong>Make the public site again:</strong> run <code>python scripts/build-site.py</code>. It writes the content of the <code>gh-pages</code> branch to <code>work/site/</code>.</li>
+<li><strong>Make the side-by-side video again:</strong> run <code>python scripts/side-by-side.py</code>.</li>
+</ul>
+<h2 id="licence-and-notices">Licence and notices</h2>
+<ul>
+<li>The C++ renderer, its rendered pictures, and the scene data that we made from it come from <a href="https://github.com/petergpt/cpp-3d-styles">petergpt/cpp-3d-styles</a>. They have the MIT licence: see <a href="LICENSE-cpp-3d-styles.txt">LICENSE-cpp-3d-styles.txt</a>. Three.js in <code>web/vendor/</code> also has the MIT licence.</li>
+<li><strong>This is an independent study. It has no connection with Apple, and Apple did not approve it.</strong> The film is a computer-drawn study of a scene from Apple's WWDC24 keynote. It shows a likeness of Craig Federighi and the macOS wordmark. The MIT licence gives no rights to the likeness or to Apple's trademarks.</li>
+<li>No Apple footage or audio is in this repository.</li>
+</ul>
+</main></body></html>
