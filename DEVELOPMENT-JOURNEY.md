@@ -854,12 +854,62 @@ A lower number means "nearer to the C++ film". It does not mean "better".
 ## D8. Where things stand
 
 - Both films are complete. A 3D atrium and a 3D stage are the missing parts for a film without C++ pictures.
-- The commands to render again are in `HANDOFF.md`, "Finish the films". For films from one Blender version, render colour 440–553 and the 285
+- The commands to render again are in section D9. For films from one Blender version, render colour 440–553 and the 285
   breakdown frames again with 5.3.0. The script skips existing frames, and
   `scripts/encode.py` reads only `work/blender/`. Thus, first move the old frames to a different folder. Do not delete them.
 - The line width near the camera is the first thing to improve in the breakdown film.
 - Four `colab-*` files are in your Downloads folder. You decided to keep them.
 - The films are public since 2026-12-13, by decision of the user. They show a real person's likeness and the macOS wordmark.
+
+## D9. Commands to render the Blender and WebGPU films again
+
+Run the commands in Git Bash, in the project folder. One film pair needs 554 colour frames and 285 breakdown frames
+(19-75, 139-241, 267-331, 391-450). In the other frames, the two films are the same.
+
+**Step 1. Make the scene data, if `work/scene/` does not exist.** It needs about 19 GB of disk space, Gostev's source in
+`cpp-3d-styles/`, and the C++ build in `~/parkour/src` (WSL). Change the paths in the scripts if your project folder is different.
+`prepare-tree.sh` deletes and replaces `~/parkour/export` in WSL.
+
+```bash
+BLENDER="/c/Program Files/Blender Foundation/Blender 5.3/blender.exe"
+wsl -d Ubuntu -- bash -s < scripts/export/prepare-tree.sh
+wsl -d Ubuntu -- bash -s < scripts/export/build-exporters.sh
+wsl -d Ubuntu -- bash -s < scripts/export/export-scene.sh
+"$BLENDER" -b --factory-startup -P scripts/calibrate.py
+```
+
+**Step 2. Render the Blender frames.** The script skips finished frames. After a stop, run the same command again.
+
+```bash
+"$BLENDER" -b --factory-startup -P scripts/render_blender.py -- colour "$(pwd -W)/work/blender/colour" 0-553 64
+"$BLENDER" -b --factory-startup -P scripts/render_blender.py -- breakdown "$(pwd -W)/work/blender/breakdown" 19-75,139-241,267-331,391-450 64
+```
+
+**Step 3. Render the WebGPU frames.** Start the server in one terminal, and run the render in a second terminal. This script
+does not skip finished frames. After a stop, give it only the missing frames.
+
+```bash
+python scripts/serve.py 8123
+```
+
+```bash
+python scripts/render_webgpu.py "colour:0-553;breakdown:19-75,139-241,267-331,391-450" 64
+```
+
+**Step 4. Encode the films.** Each command stops if a frame is missing. Each command replaces the two finished films of its
+pipeline in `work/`. First copy the old films to a different folder if you want to keep them.
+
+```bash
+python scripts/encode.py blender
+python scripts/encode.py webgpu
+```
+
+**Step 5. Make a comparison picture** (C++, Blender, WebGPU). It needs the lossless C++ blocks in `work/cpp/`, which
+`scripts/2-render-film.sh` makes.
+
+```bash
+python scripts/sheet.py 50,145,300,400,530 out.png colour
+```
 
 [Back to the tabs](#tabs)
 
